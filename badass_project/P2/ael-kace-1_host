@@ -1,0 +1,15 @@
+#!/bin/sh
+# ==============================================================================
+# Host 1 Configuration: Client Network Setup
+# ==============================================================================
+# Device: host-aelkace1
+#
+# This script configures the host-facing network interface in the tenant space.
+# The host IP address belongs to the bridged overlay network subnet (30.1.1.0/24).
+# ==============================================================================
+
+# 1. Assign the tenant overlay IP address to eth1 (which links to the router's eth1 interface)
+ip addr add 30.1.1.1/24 dev eth1
+
+# 2. Bring the interface up to start sending/receiving traffic
+ip link set eth1 up

@@ -1,0 +1,36 @@
+#!/bin/sh
+# ==============================================================================
+# Router 1 Configuration: Static Unicast (Point-to-Point) VXLAN Setup
+# ==============================================================================
+# Device: router-aelkace1
+# Mode: Static VXLAN (Unicast)
+#
+# This script sets up a Layer 2 overlay tunnel (VXLAN 10) on top of the underlay
+# network (10.1.1.0/24). Unlike the multicast setup, this uses static unicast
+# mapping where the remote endpoint's IP address (10.1.1.2) is configured explicitly.
+# ==============================================================================
+
+# 1. Configure the outer underlay IP address on eth0 (facing the transport network)
+#    and bring the interface up.
+/sbin/ip addr add 10.1.1.1/24 dev eth0
+/sbin/ip link set eth0 up
+
+# 2. Create the software bridge (br0) and bring it up.
+#    The bridge will forward traffic between our local host network interface (eth1)
+#    and our virtual tunnel interface (vxlan10).
+/sbin/ip link add br0 type bridge
+/sbin/ip link set br0 up
+
+# 3. Create the VXLAN overlay interface (vxlan10) and bring it up.
+#    - id 10: Virtual Network Identifier (VNI) is set to 10.
+#    - dev eth0: Outgoing physical interface for vxlan encapsulation.
+#    - remote 10.1.1.2: Explicit unicast IP of the remote VTEP (router-aelkace2).
+#    - dstport 4789: Official IANA-assigned UDP port for VXLAN standard encapsulation.
+/sbin/ip link add vxlan10 type vxlan id 10 dev eth0 remote 10.1.1.2 dstport 4789
+/sbin/ip link set vxlan10 up
+
+# 4. Attach physical interface eth1 (facing host-aelkace1) and vxlan10 to the bridge.
+#    This bridges the client's Layer 2 segment into the VXLAN overlay.
+/sbin/ip link set eth1 master br0
+/sbin/ip link set eth1 up
+/sbin/ip link set vxlan10 master br0
